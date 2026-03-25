@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SmartPark — Premium Parking Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- THREE.JS CANVAS BACKGROUND -->
+<canvas id="bg-canvas"></canvas>
+
+<!-- ══════════════════════════════════════
+     AUTH SCREEN
+══════════════════════════════════════ -->
+<div id="auth-screen" class="auth-screen">
+  <div class="auth-orbs">
+    <div class="orb o1"></div>
+    <div class="orb o2"></div>
+    <div class="orb o3"></div>
+    <div class="orb o4"></div>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-card-glow"></div>
+
+    <div class="auth-logo">
+      <div class="logo-3d">
+        <div class="logo-cube">
+          <span>P</span>
+        </div>
+      </div>
+      <div>
+        <div class="logo-title">SmartPark</div>
+        <div class="logo-sub">Intelligent Parking OS</div>
+      </div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="login-form">
+      <h2 class="form-title">Welcome back</h2>
+      <p class="form-sub">Sign in to your command center</p>
+      <div id="login-error" class="alert-error" style="display:none"></div>
+      <div class="field-group">
+        <label>Email Address</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <input id="login-email" type="email" placeholder="admin@smartpark.io" autocomplete="email"/>
+        </div>
+      </div>
+      <div class="field-group">
+        <label>Password</label>
+        <div class="input-wrap">
+          <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          <input id="login-pass" type="password" placeholder="••••••••••"/>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="doLogin()">
+        <span>Access Dashboard</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg>
+      </button>
+      <p class="auth-switch">New here? <a onclick="showRegister()">Create account</a></p>
+    </div>
+
+    <!-- REGISTER -->
+    <div id="register-form" style="display:none">
+      <h2 class="form-title">Join SmartPark</h2>
+      <p class="form-sub">Create your operator account</p>
+      <div id="reg-error" class="alert-error" style="display:none"></div>
+      <div class="field-row">
+        <div class="field-group"><label>First Name</label><div class="input-wrap"><input id="reg-fn" placeholder="John"/></div></div>
+        <div class="field-group"><label>Last Name</label><div class="input-wrap"><input id="reg-ln" placeholder="Doe"/></div></div>
+      </div>
+      <div class="field-group"><label>Email</label><div class="input-wrap"><input id="reg-email" type="email" placeholder="you@email.com"/></div></div>
+      <div class="field-group"><label>Password</label><div class="input-wrap"><input id="reg-pass" type="password" placeholder="Min 6 characters"/></div></div>
+      <div class="field-group">
+        <label>Account Type</label>
+        <div class="select-wrap">
+          <select id="reg-role">
+            <option value="client">Client</option>
+            <option value="admin">Admin</option>
+          </select>
+          <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+        </div>
+      </div>
+      <button class="btn-primary" onclick="doRegister()">
+        <span>Create Account</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg>
+      </button>
+      <p class="auth-switch">Already a member? <a onclick="showLogin()">Sign in</a></p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     MAIN APP
+══════════════════════════════════════ -->
+<div id="app" style="display:none" class="app-layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sb-logo">
+        <div class="sb-cube"><span>P</span></div>
+      </div>
+      <div class="sb-title">
+        <span class="sb-name-main">SmartPark</span>
+        <span class="sb-name-sub">v2.0</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a class="nav-item active" onclick="showView('dashboard')" data-view="dashboard">
+        <div class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        </div>
+        <span>Dashboard</span>
+        <div class="nav-pill"></div>
+      </a>
+      <a class="nav-item" onclick="showView('slots')" data-view="slots">
+        <div class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9,22 9,12 15,12 15,22"/></svg>
+        </div>
+        <span>Parking Slots</span>
+      </a>
+
+      <div class="nav-section-label">Operations</div>
+      <a class="nav-item" onclick="showView('park')" data-view="park">
+        <div class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16,8 20,8 23,11 23,16 16,16 16,8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+        </div>
+        <span>Park Vehicle</span>
+      </a>
+      <a class="nav-item" onclick="showView('checkout')" data-view="checkout">
+        <div class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        </div>
+        <span>Check Out</span>
+      </a>
+      <a class="nav-item" onclick="showView('tickets')" data-view="tickets">
+        <div class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/></svg>
+        </div>
+        <span>Tickets</span>
+      </a>
+
+      <div class="nav-section-label admin-only" style="display:none">Admin</div>
+      <a class="nav-item admin-only" onclick="showView('users')" data-view="users" style="display:none">
+        <div class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <span>Users</span>
+      </a>
+      <a class="nav-item admin-only" onclick="showView('manage')" data-view="manage" style="display:none">
+        <div class="nav-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93A10 10 0 0 0 4.93 19.07M4.93 4.93A10 10 0 0 1 19.07 19.07"/></svg>
+        </div>
+        <span>Manage Slots</span>
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card">
+        <div class="user-avatar" id="user-avatar-text">A</div>
+        <div class="user-info">
+          <div id="sidebar-name" class="sb-uname">Admin</div>
+          <div id="sidebar-role" class="sb-urole">Administrator</div>
+        </div>
+        <button class="logout-btn" onclick="logout()" title="Sign out">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16,17 21,12 16,7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="view-dashboard" class="view active">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Live Overview</div>
+          <h1 class="page-title">Command Center</h1>
+        </div>
+        <div class="header-actions">
+          <div class="live-badge">
+            <div class="live-dot"></div>
+            <span>Live</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card" data-color="violet">
+          <div class="stat-bg-glow"></div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-val counter" id="stat-total">—</div>
+            <div class="stat-label">Total Slots</div>
+            <div class="stat-trend up">All capacity</div>
+          </div>
+        </div>
+        <div class="stat-card" data-color="emerald">
+          <div class="stat-bg-glow"></div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20,6 9,17 4,12"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-val counter" id="stat-avail">—</div>
+            <div class="stat-label">Available</div>
+            <div class="stat-trend up">Open spaces</div>
+          </div>
+        </div>
+        <div class="stat-card" data-color="rose">
+          <div class="stat-bg-glow"></div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-val counter" id="stat-occ">—</div>
+            <div class="stat-label">Occupied</div>
+            <div class="stat-trend down">In use now</div>
+          </div>
+        </div>
+        <div class="stat-card" data-color="amber">
+          <div class="stat-bg-glow"></div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2z"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-val counter" id="stat-active">—</div>
+            <div class="stat-label">Active Tickets</div>
+            <div class="stat-trend up">Sessions open</div>
+          </div>
+        </div>
+        <div class="stat-card admin-only" data-color="cyan" style="display:none">
+          <div class="stat-bg-glow"></div>
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <div class="stat-info">
+            <div class="stat-val" id="stat-revenue">—</div>
+            <div class="stat-label">Total Revenue</div>
+            <div class="stat-trend up">Earned today</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D PARKING MAP -->
+      <div class="map-section">
+        <div class="section-header">
+          <div>
+            <div class="section-eyebrow">Real-time</div>
+            <h2 class="section-title">Parking Floor Map</h2>
+          </div>
+          <div class="legend">
+            <div class="legend-item">
+              <div class="legend-swatch available"></div>
+              <span>Available</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-swatch occupied"></div>
+              <span>Occupied</span>
+            </div>
+          </div>
+        </div>
+        <div class="map-container">
+          <div id="slot-grid" class="slot-grid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PARKING SLOTS ── -->
+    <div id="view-slots" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Inventory</div>
+          <h1 class="page-title">Parking Slots</h1>
+        </div>
+      </div>
+      <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterSlots('all', this)">All Slots</button>
+        <button class="filter-btn" onclick="filterSlots('COMPACT', this)">Compact</button>
+        <button class="filter-btn" onclick="filterSlots('LARGE', this)">Large</button>
+        <button class="filter-btn" onclick="filterSlots('BIKE', this)">Bike</button>
+        <button class="filter-btn" onclick="filterSlots('Bicycle', this)">Bicycle</button>
+        <button class="filter-btn" onclick="filterSlots('ELECTRIC', this)">Electric</button>
+      </div>
+      <div class="glass-table-wrap">
+        <table class="data-table" id="slots-table">
+          <thead>
+            <tr>
+              <th>Slot</th>
+              <th>Type</th>
+              <th>Status</th>
+              <th>License Plate</th>
+              <th>Vehicle</th>
+            </tr>
+          </thead>
+          <tbody id="slots-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── PARK VEHICLE ── -->
+    <div id="view-park" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">New Session</div>
+          <h1 class="page-title">Park a Vehicle</h1>
+        </div>
+      </div>
+      <div id="park-success" class="alert-success" style="display:none"></div>
+      <div id="park-error" class="alert-error" style="display:none"></div>
+
+      <div class="glass-card">
+        <div class="glass-card-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16,8 20,8 23,11 23,16 16,16 16,8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          <span>Vehicle Details</span>
+        </div>
+        <div class="form-grid-2">
+          <div class="field-group">
+            <label>Plate Number <span class="required">*</span></label>
+            <div class="input-wrap">
+              <input id="p-plate" placeholder="e.g. MH01AB1234" style="text-transform:uppercase"/>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Vehicle Type <span class="required">*</span></label>
+            <div class="select-wrap">
+              <select id="p-type">
+                <option value="car">🚗 Car</option>
+                <option value="bike">🏍️ Bike</option>
+                <option value="scooter">🛵 Scooter</option>
+                <option value="bicycle">🚲 Bicycle</option>
+                <option value="van">🚐 Van</option>
+                <option value="truck">🚛 Truck</option>
+                <option value="bus">🚌 Bus</option>
+                <option value="ev">⚡ Electric Vehicle</option>
+              </select>
+              <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+            </div>
+          </div>
+          <div class="field-group">
+            <label>Brand</label>
+            <div class="input-wrap"><input id="p-brand" placeholder="e.g. Honda"/></div>
+          </div>
+          <div class="field-group">
+            <label>Model</label>
+            <div class="input-wrap"><input id="p-model" placeholder="e.g. Civic"/></div>
+          </div>
+        </div>
+        <div class="field-group" style="margin-top:1rem">
+          <label>Color</label>
+          <div class="color-picker" id="color-picker">
+            <div class="color-swatch selected" data-color="BLACK" style="background:#1a1a2e" title="Black"></div>
+            <div class="color-swatch" data-color="WHITE" style="background:#f8f8f8;border:1px solid rgba(255,255,255,0.3)" title="White"></div>
+            <div class="color-swatch" data-color="RED" style="background:#ef4444" title="Red"></div>
+            <div class="color-swatch" data-color="BLUE" style="background:#3b82f6" title="Blue"></div>
+            <div class="color-swatch" data-color="GREEN" style="background:#10b981" title="Green"></div>
+            <div class="color-swatch" data-color="SILVER" style="background:#94a3b8" title="Silver"></div>
+            <div class="color-swatch" data-color="GOLD" style="background:#f59e0b" title="Gold"></div>
+          </div>
+          <input type="hidden" id="p-color" value="BLACK"/>
+        </div>
+        <button class="btn-primary btn-lg" onclick="doPark()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="1" y="3" width="15" height="13"/><polygon points="16,8 20,8 23,11 23,16 16,16 16,8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg>
+          <span>Assign Parking Slot</span>
+        </button>
+      </div>
+
+      <div id="park-ticket" class="ticket-card" style="display:none">
+        <div class="ticket-top">
+          <div class="ticket-icon-circle">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20,6 9,17 4,12"/></svg>
+          </div>
+          <div>
+            <div class="ticket-title">Vehicle Parked!</div>
+            <div class="ticket-sub">Session started successfully</div>
+          </div>
+        </div>
+        <div class="ticket-perforated"></div>
+        <div class="ticket-body" id="park-ticket-body"></div>
+      </div>
+    </div>
+
+    <!-- ── CHECK OUT ── -->
+    <div id="view-checkout" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">End Session</div>
+          <h1 class="page-title">Check Out</h1>
+        </div>
+      </div>
+      <div id="co-error" class="alert-error" style="display:none"></div>
+
+      <div class="glass-card" style="max-width:480px">
+        <div class="glass-card-header">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg>
+          <span>Vehicle Retrieval</span>
+        </div>
+        <div class="field-group">
+          <label>License Plate Number <span class="required">*</span></label>
+          <div class="input-wrap">
+            <input id="co-plate" placeholder="e.g. MH01AB1234" style="text-transform:uppercase"/>
+          </div>
+        </div>
+        <button class="btn-primary btn-lg" onclick="doCheckout()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3L22 4"/></svg>
+          <span>Calculate &amp; Check Out</span>
+        </button>
+      </div>
+
+      <div id="receipt-card" class="receipt-card" style="display:none">
+        <div class="receipt-top">
+          <div class="receipt-brand">
+            <div class="sb-cube small"><span>P</span></div>
+            <div>
+              <div class="receipt-bname">SmartPark</div>
+              <div class="receipt-bsub">Official Parking Receipt</div>
+            </div>
+          </div>
+          <div class="receipt-id-badge">#PAID</div>
+        </div>
+        <div class="receipt-dashes"></div>
+        <div id="receipt-body" class="receipt-rows"></div>
+        <div class="receipt-dashes"></div>
+        <div class="receipt-total-row">
+          <span>Total Amount Due</span>
+          <div class="receipt-total" id="receipt-total"></div>
+        </div>
+        <button class="btn-outline" onclick="printReceipt()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 6,2 18,2 18,9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          Print Receipt
+        </button>
+      </div>
+    </div>
+
+    <!-- ── TICKETS ── -->
+    <div id="view-tickets" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">History</div>
+          <h1 class="page-title">Ticket Ledger</h1>
+        </div>
+      </div>
+      <div class="glass-table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>#</th><th>Plate</th><th>Vehicle</th><th>Slot</th><th>Entry</th><th>Exit</th><th>Fee</th><th>Status</th></tr>
+          </thead>
+          <tbody id="tickets-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── USERS ── -->
+    <div id="view-users" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Access Control</div>
+          <h1 class="page-title">Users</h1>
+        </div>
+      </div>
+      <div class="glass-table-wrap">
+        <table class="data-table">
+          <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th></tr></thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ── MANAGE SLOTS ── -->
+    <div id="view-manage" class="view">
+      <div class="page-header">
+        <div>
+          <div class="page-eyebrow">Configuration</div>
+          <h1 class="page-title">Manage Slots</h1>
+        </div>
+      </div>
+      <div id="manage-msg" class="alert-success" style="display:none"></div>
+      <div class="manage-grid">
+        <div class="glass-card">
+          <div class="glass-card-header">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add New Slot</span>
+          </div>
+          <div class="field-group">
+            <label>Slot Type</label>
+            <div class="select-wrap">
+              <select id="add-slot-type">
+                <option value="COMPACT">Compact</option>
+                <option value="LARGE">Large</option>
+                <option value="BIKE">Bike</option>
+                <option value="Bicycle">Bicycle</option>
+                <option value="ELECTRIC">Electric</option>
+              </select>
+              <svg class="select-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6,9 12,15 18,9"/></svg>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="doAddSlot()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Add Slot</span>
+          </button>
+        </div>
+
+        <div class="glass-card">
+          <div class="glass-card-header danger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+            <span>Remove Slot</span>
+          </div>
+          <div class="field-group">
+            <label>Slot Number</label>
+            <div class="input-wrap"><input id="rem-slot-num" type="number" min="1" placeholder="e.g. 15"/></div>
+          </div>
+          <button class="btn-danger" onclick="doRemoveSlot()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3,6 5,6 21,6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            <span>Remove Slot</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOOLTIP -->
+<div id="slot-tooltip" class="slot-tooltip" style="display:none"></div>
+
+<!-- NOTIFICATION TOASTS -->
+<div id="toast-container"></div>
+
+<script src="app.js"></script>
+<script src="three-bg.js"></script>
+</body>
+</html>
