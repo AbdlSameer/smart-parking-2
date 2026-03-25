@@ -251,17 +251,35 @@ function handleRemoveSlot(body, isAdmin) {
 
 // ── Main Export ───────────────────────────────────────────────────────────────
 module.exports = async function handler(req, res) {
+  function sendJSON(status, obj) {
+    res.statusCode = status;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(obj ?? {}));
+  }
+
   // CORS
   res.setHeader('Access-Control-Allow-Origin',  '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type,X-Auth-Token');
   res.setHeader('Content-Type', 'application/json');
 
-  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 204;
+    return res.end();
+  }
 
-  // Resolve path from slug: /api/slot/add → slug = ['slot','add'] → path = '/slot/add'
-  const slug = Array.isArray(req.query.slug) ? req.query.slug : [req.query.slug];
-  const path = '/' + slug.join('/');
+  // Resolve path. Prefer `req.query.slug` (catch-all), but fall back to `req.url`
+  // because some deployments may not populate `slug` as expected.
+  let path;
+  if (req.query?.slug != null) {
+    const slug = Array.isArray(req.query.slug) ? req.query.slug : [req.query.slug];
+    path = '/' + slug.join('/');
+  } else {
+    const urlObj = new URL(req.url, 'http://localhost');
+    const pathname = urlObj.pathname; // e.g. "/api/login"
+    path = pathname.startsWith('/api/') ? pathname.slice('/api'.length) : pathname;
+  }
+  if (!path.startsWith('/')) path = '/' + path;
 
   // Parse body
   let body = {};
@@ -279,7 +297,7 @@ module.exports = async function handler(req, res) {
 
   const PROTECTED = ['/park', '/checkout', '/tickets', '/users', '/slot/add', '/slot/remove'];
   if (PROTECTED.includes(path) && !user)
-    return res.status(401).json({ error: 'Unauthorized' });
+    return sendJSON(401, { error: 'Unauthorized' });
 
   let result;
   switch (path) {
@@ -293,8 +311,8 @@ module.exports = async function handler(req, res) {
     case '/users':        result = handleUsers(isAdmin);                break;
     case '/slot/add':     result = handleAddSlot(body, isAdmin);        break;
     case '/slot/remove':  result = handleRemoveSlot(body, isAdmin);     break;
-    default:              return res.status(404).json({ error: 'Not found' });
+    default:              return sendJSON(404, { error: 'Not found' });
   }
 
-  return res.status(200).json(result);
+  return sendJSON(200, result);
 }
